@@ -10,7 +10,8 @@ Frontend (questionnaire + live state view): http://127.0.0.1:8000/ui/
 import os
 
 from dotenv import load_dotenv
-load_dotenv()
+if os.environ.get('OPERATIONS_ISOLATED_DEMO') != '1':
+    load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +28,15 @@ from agentic import config as agentic_config
 agentic_config.startup()      # refuses to start on a bad production config; creates the DB if missing
 
 app = FastAPI(title="Operations Nerd")
+
+# Only the isolated local starter exposes its per-run readiness proof. The
+# random marker prevents mistaking an unrelated service on a busy port for us.
+if os.environ.get('OPERATIONS_ISOLATED_DEMO') == '1':
+    @app.get('/api/setup/ready')
+    def setup_ready():
+        return {'service': 'OperationsNerd', 'mode': 'practice',
+                'instance': os.environ.get('OPERATIONS_STARTUP_INSTANCE', '')}
+
 
 app.include_router(questionnaire_router)
 app.include_router(state_router)
